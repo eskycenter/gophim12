@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luyện Gõ Phím - 10 Phút</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles cho typing area */
+        .typing-text {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.25rem;
+            line-height: 1.8;
+            color: #6b7280; /* stone-500 */
+        }
+        .typing-text span {
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+        .typing-text span.correct {
+            color: #059669; /* emerald-600 */
+            background-color: #d1fae5; /* emerald-100 */
+        }
+        .typing-text span.incorrect {
+            color: #dc2626; /* red-600 */
+            background-color: #fee2e2; /* red-100 */
+            text-decoration: underline;
+        }
+        .typing-text span.current {
+            background-color: #e5e7eb; /* gray-200 */
+            border-bottom: 2px solid #4f46e5; /* indigo-600 */
+        }
+        
+        /* Ẩn input thực tế nhưng vẫn nhận focus */
+        #hidden-input {
+            opacity: 0;
+            position: absolute;
+            z-index: -999;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <header class="bg-white shadow-sm border-b border-stone-200 py-4">
+        <div class="max-w-4xl mx-auto px-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-indigo-700 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                </svg>
+                Luyện Gõ Phím
+            </h1>
+            <button onclick="resetTest()" class="text-sm bg-stone-200 hover:bg-stone-300 text-stone-700 font-medium py-2 px-4 rounded transition-colors">
+                Làm mới (Esc)
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-4xl mx-auto w-full px-4 py-8 flex flex-col items-center">
+        
+        <!-- Bảng thống kê -->
+        <div class="grid grid-cols-3 gap-4 w-full mb-8">
+            <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-4 text-center">
+                <div class="text-stone-500 text-sm font-semibold uppercase tracking-wider mb-1">Thời gian</div>
+                <div id="time-display" class="text-3xl font-bold text-stone-800">10:00</div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-4 text-center">
+                <div class="text-stone-500 text-sm font-semibold uppercase tracking-wider mb-1">Tốc độ (WPM)</div>
+                <div id="wpm-display" class="text-3xl font-bold text-emerald-600">0</div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-stone-200 p-4 text-center">
+                <div class="text-stone-500 text-sm font-semibold uppercase tracking-wider mb-1">Độ chính xác</div>
+                <div id="accuracy-display" class="text-3xl font-bold text-indigo-600">100%</div>
+            </div>
+        </div>
+
+        <!-- Khu vực gõ chữ -->
+        <div class="bg-white rounded-xl shadow-md border border-stone-200 p-8 w-full relative cursor-text min-h-[300px]" onclick="document.getElementById('hidden-input').focus()">
+            
+            <div id="start-overlay" class="absolute inset-0 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center z-10 rounded-xl transition-opacity duration-300">
+                <p class="text-xl text-stone-700 font-medium mb-4">Nhấn phím bất kỳ hoặc click vào đây để bắt đầu</p>
+                <div class="text-sm text-stone-500">Thời gian: 10 phút</div>
+            </div>
+
+            <div id="result-overlay" class="absolute inset-0 bg-white flex flex-col items-center justify-center z-20 rounded-xl hidden">
+                <h2 class="text-3xl font-bold text-stone-800 mb-2">Hết Thời Gian!</h2>
+                <p class="text-stone-600 mb-6">Kết quả bài luyện tập của bạn:</p>
+                
+                <div class="flex gap-8 mb-8 text-center">
+                    <div>
+                        <div class="text-5xl font-bold text-emerald-600 mb-1" id="final-wpm">0</div>
+                        <div class="text-sm font-medium text-stone-500 uppercase">WPM</div>
+                    </div>
+                    <div>
+                        <div class="text-5xl font-bold text-indigo-600 mb-1" id="final-accuracy">0%</div>
+                        <div class="text-sm font-medium text-stone-500 uppercase">Chính xác</div>
+                    </div>
+                </div>
+                
+                <button onclick="resetTest()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-lg shadow transition-colors">
+                    Thử Lại Đoạn Khác
+                </button>
+            </div>
+
+            <input type="text" id="hidden-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            
+            <div id="text-display" class="typing-text select-none text-justify">
+                <!-- Nội dung sẽ được tạo bằng JS -->
+            </div>
+        </div>
+        
+        <p class="text-stone-400 text-sm mt-4 text-center w-full">Gõ phím để bắt đầu tính giờ. Không cần dùng phím Backspace nếu gõ sai, hãy gõ tiếp để tiếp tục đoạn văn.</p>
+    </main>
+
+    <script>
+        // Các đoạn văn mẫu ngẫu nhiên (tiếng Việt có dấu để luyện tập thực tế)
+        const sampleTexts = [
+            "Công nghệ thông tin đang phát triển với tốc độ chóng mặt, làm thay đổi hoàn toàn cách chúng ta sống, làm việc và giao tiếp. Trong kỷ nguyên số này, kỹ năng đánh máy nhanh và chính xác không chỉ là một lợi thế mà đã trở thành một yêu cầu cơ bản đối với hầu hết các ngành nghề. Khi bạn có thể chuyển đổi suy nghĩ thành văn bản một cách mượt mà mà không cần nhìn bàn phím, bạn sẽ tiết kiệm được rất nhiều thời gian và năng lượng trí não cho những công việc sáng tạo khác. Việc luyện tập thường xuyên là chìa khóa duy nhất để cải thiện tốc độ và độ chính xác. Bắt đầu bằng việc đặt đúng vị trí các ngón tay trên hàng phím cơ sở và duy trì tư thế ngồi chuẩn.",
+            "Biến đổi khí hậu đang là một trong những thách thức lớn nhất mà nhân loại phải đối mặt trong thế kỷ hai mươi mốt. Sự gia tăng nhiệt độ toàn cầu, mực nước biển dâng cao và các hiện tượng thời tiết cực đoan ngày càng xuất hiện với tần suất dày đặc hơn, gây ra những thiệt hại nặng nề về kinh tế và sinh mạng. Để giảm thiểu tác động của biến đổi khí hậu, mỗi cá nhân và cộng đồng cần chung tay hành động từ những việc nhỏ nhất như tiết kiệm năng lượng, giảm thiểu rác thải nhựa, trồng thêm cây xanh và ủng hộ các nguồn năng lượng tái tạo. Chuyển đổi sang nền kinh tế xanh và phát triển bền vững không còn là một lựa chọn, mà là con đường bắt buộc để bảo vệ hành tinh cho các thế hệ tương lai.",
+            "Đọc sách là một thói quen tuyệt vời mang lại vô vàn lợi ích cho sự phát triển cá nhân. Mỗi cuốn sách là một cánh cửa mở ra những thế giới mới, mang đến những kiến thức và góc nhìn đa chiều về cuộc sống. Không chỉ giúp mở rộng vốn từ vựng và cải thiện khả năng tập trung, việc đọc sách còn là một phương pháp hiệu quả để giảm căng thẳng và thư giãn tinh thần sau những giờ làm việc mệt mỏi. Trong thời đại bùng nổ thông tin và mạng xã hội, việc dành ra ít nhất ba mươi phút mỗi ngày để chìm đắm vào những trang sách sẽ giúp chúng ta rèn luyện tư duy phản biện, nuôi dưỡng trí tưởng tượng và duy trì sự tĩnh lặng cần thiết cho tâm hồn.",
+            "Khởi nghiệp không bao giờ là một con đường trải đầy hoa hồng. Đó là một hành trình dài đòi hỏi sự kiên trì, đam mê và khả năng chịu đựng rủi ro cao. Một ý tưởng xuất sắc chỉ là bước khởi đầu, điều quan trọng hơn cả là khả năng thực thi và thích ứng linh hoạt với những thay đổi liên tục của thị trường. Những người sáng lập thành công thường là những người không sợ thất bại, họ coi mỗi lần vấp ngã là một bài học quý giá để hoàn thiện sản phẩm và chiến lược của mình. Việc xây dựng một đội ngũ vững mạnh, có chung tầm nhìn và bổ sung các kỹ năng cho nhau là yếu tố cốt lõi quyết định sự sống còn của một doanh nghiệp mới thành lập.",
+            "Trí tuệ nhân tạo đang dần trở thành một phần không thể thiếu trong cuộc sống hiện đại. Từ các trợ lý ảo trên điện thoại thông minh đến hệ thống gợi ý sản phẩm trên các trang thương mại điện tử, công nghệ này đang giúp tối ưu hóa trải nghiệm người dùng. Tuy nhiên, sự phát triển nhanh chóng cũng đặt ra nhiều câu hỏi về đạo đức và bảo mật dữ liệu. Việc xây dựng các khung pháp lý phù hợp là vô cùng cấp thiết để đảm bảo công nghệ phục vụ lợi ích chung của nhân loại.",
+            "The rapid advancement of artificial intelligence is fundamentally reshaping how we interact with technology. From virtual assistants on our smartphones to sophisticated recommendation algorithms on e-commerce platforms, AI is optimizing user experiences across the board. However, this swift progression also raises significant questions regarding ethics and data privacy. Establishing appropriate legal frameworks is crucial to ensure that these powerful technologies serve the common good of humanity.",
+            "Climate change remains one of the most daunting challenges facing humanity in the twenty-first century. Rising global temperatures, elevating sea levels, and increasingly frequent extreme weather events are causing severe economic and human losses. Mitigating these impacts requires concerted efforts from both individuals and communities, starting with simple actions like conserving energy and reducing plastic waste. Transitioning to a green economy is no longer just an option.",
+            "Reading is an excellent habit that offers countless benefits for personal development. Every book acts as a gateway to new worlds, providing diverse knowledge and perspectives on life. Beyond expanding vocabulary and enhancing focus, reading serves as an effective method for reducing stress and relaxing the mind after a tiring day of work. Taking at least thirty minutes each day to immerse oneself in a good book is a practice worth cultivating in our fast-paced society.",
+            "Entrepreneurship is rarely a path paved with roses. It is a long journey that demands perseverance, passion, and a high tolerance for risk. A brilliant idea is merely the starting point; what truly matters is the ability to execute and adapt to the ever-changing market landscape. Successful founders are often those who do not fear failure, viewing each stumble as a valuable lesson to refine their products and strategies. Building a strong, cohesive team is also essential.",
+            "Information technology is evolving at an unprecedented pace, completely transforming the way we live, work, and communicate. In this digital era, fast and accurate typing skills are not just an advantage but have become a basic requirement for most professions. When you can seamlessly translate your thoughts into text without looking at the keyboard, you save a tremendous amount of time and mental energy for other creative endeavors. Consistent practice is the key to improvement."
+        ];
+
+        // Biến trạng thái
+        let timer = 10 * 60; // 10 phút tính bằng giây
+        let timeLeft = timer;
+        let isPlaying = false;
+        let timerInterval = null;
+        
+        let wordsArray = [];
+        let currentWordIndex = 0;
+        let currentCharIndex = 0;
+        
+        let correctCharsCount = 0;
+        let totalTypedChars = 0;
+        
+        // DOM Elements
+        const textDisplay = document.getElementById('text-display');
+        const hiddenInput = document.getElementById('hidden-input');
+        const timeDisplay = document.getElementById('time-display');
+        const wpmDisplay = document.getElementById('wpm-display');
+        const accuracyDisplay = document.getElementById('accuracy-display');
+        const startOverlay = document.getElementById('start-overlay');
+        const resultOverlay = document.getElementById('result-overlay');
+
+        // Khởi tạo bài test
+        function initTest() {
+            // Chọn ngẫu nhiên một đoạn văn
+            const randomText = sampleTexts[Math.floor(Math.random() * sampleTexts.length)];
+            
+            // Lặp lại văn bản vài lần để đảm bảo đủ dài cho 10 phút gõ
+            let longText = randomText + " " + randomText + " " + randomText + " " + randomText + " " + randomText;
+            
+            wordsArray = longText.split(' ');
+            renderText();
+            resetStats();
+            
+            // Focus vào input để sẵn sàng
+            hiddenInput.value = '';
+            hiddenInput.focus();
+        }
+
+        // Render đoạn văn ra HTML, bọc từng từ và từng chữ cái bằng thẻ <span>
+        function renderText() {
+            textDisplay.innerHTML = '';
+            
+            wordsArray.forEach((word, wIndex) => {
+                const wordSpan = document.createElement('span');
+                wordSpan.classList.add('word');
+                wordSpan.dataset.index = wIndex;
+                
+                // Tách từng ký tự
+                word.split('').forEach((char, cIndex) => {
+                    const charSpan = document.createElement('span');
+                    charSpan.innerText = char;
+                    charSpan.dataset.wordIndex = wIndex;
+                    charSpan.dataset.charIndex = cIndex;
+                    wordSpan.appendChild(charSpan);
+                });
+                
+                // Thêm space ở cuối mỗi từ (trừ từ cuối cùng)
+                if (wIndex < wordsArray.length - 1) {
+                    const spaceSpan = document.createElement('span');
+                    spaceSpan.innerText = ' ';
+                    spaceSpan.classList.add('space');
+                    spaceSpan.dataset.wordIndex = wIndex;
+                    spaceSpan.dataset.isSpace = 'true';
+                    wordSpan.appendChild(spaceSpan);
+                }
+                
+                textDisplay.appendChild(wordSpan);
+            });
+            
+            updateCursor();
+        }
+
+        // Cập nhật vị trí con trỏ (chữ đang gõ)
+        function updateCursor() {
+            // Xóa cursor cũ
+            document.querySelectorAll('.typing-text span.current').forEach(el => el.classList.remove('current'));
+            
+            if (currentWordIndex < wordsArray.length) {
+                const currentWordEl = textDisplay.children[currentWordIndex];
+                if (currentWordEl) {
+                    const charEls = currentWordEl.children;
+                    if (currentCharIndex < charEls.length) {
+                        charEls[currentCharIndex].classList.add('current');
+                        
+                        // Scroll để luôn thấy dòng đang gõ
+                        const currentLine = charEls[currentCharIndex].offsetTop;
+                        const containerScroll = textDisplay.parentElement.scrollTop;
+                        if (currentLine > containerScroll + 100) {
+                            textDisplay.parentElement.scrollTop = currentLine - 100;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Xử lý khi người dùng gõ phím
+        hiddenInput.addEventListener('input', (e) => {
+            if (!isPlaying && timeLeft > 0) {
+                startTimer();
+            }
+
+            const typedVal = hiddenInput.value;
+            const currentWord = wordsArray[currentWordIndex];
+            
+            // Xử lý Backspace (đơn giản hóa: chỉ cho phép backspace trong cùng một từ)
+            if (typedVal.length < currentCharIndex) {
+                currentCharIndex = typedVal.length;
+                
+                // Cập nhật lại UI cho ký tự bị xóa
+                const wordEl = textDisplay.children[currentWordIndex];
+                for (let i = currentCharIndex; i < wordEl.children.length; i++) {
+                    wordEl.children[i].classList.remove('correct', 'incorrect');
+                }
+                
+                updateCursor();
+                return;
+            }
+
+            // Lấy ký tự vừa gõ
+            const typedChar = typedVal.slice(-1);
+            
+            // Nếu nhấn Space (chuyển sang từ mới)
+            if (typedChar === ' ') {
+                // Kiểm tra xem đã gõ xong từ chưa (bao gồm cả space ở cuối)
+                const wordEl = textDisplay.children[currentWordIndex];
+                const expectedLength = wordEl.children.length - 1; // trừ đi thẻ space
+                
+                // Đánh dấu các ký tự chưa gõ trong từ thành incorrect
+                for(let i = currentCharIndex; i < expectedLength; i++) {
+                     wordEl.children[i].classList.add('incorrect');
+                     totalTypedChars++;
+                }
+
+                currentWordIndex++;
+                currentCharIndex = 0;
+                hiddenInput.value = ''; // Reset input cho từ mới
+                
+                if (currentWordIndex >= wordsArray.length) {
+                    endTest();
+                } else {
+                    updateCursor();
+                }
+                return;
+            }
+
+            // Xử lý gõ ký tự bình thường
+            const wordEl = textDisplay.children[currentWordIndex];
+            
+            // Kiểm tra xem có đang gõ vượt quá độ dài từ không
+            if (currentCharIndex < wordEl.children.length - 1) { // -1 bỏ qua thẻ space
+                const expectedChar = wordEl.children[currentCharIndex].innerText;
+                
+                totalTypedChars++;
+                
+                if (typedChar === expectedChar) {
+                    wordEl.children[currentCharIndex].classList.add('correct');
+                    correctCharsCount++;
+                } else {
+                    wordEl.children[currentCharIndex].classList.add('incorrect');
+                }
+                
+                currentCharIndex++;
+                updateStats();
+                updateCursor();
+            } else {
+                // Nếu gõ quá độ dài từ, coi như gõ sai chữ cuối, không cho gõ thêm
+                hiddenInput.value = typedVal.slice(0, -1);
+            }
+        });
+
+        // Bắt đầu test bằng phím bất kỳ (khi overlay đang hiện)
+        document.addEventListener('keydown', (e) => {
+            // Xử lý phím Esc để reset
+            if (e.key === 'Escape') {
+                resetTest();
+                return;
+            }
+            
+            if (!isPlaying && timeLeft === timer && !resultOverlay.classList.contains('hidden') === false) {
+                // Ignore special keys like Shift, Ctrl, Alt if it's the first press
+                if (e.key.length === 1) {
+                    startOverlay.classList.add('opacity-0');
+                    setTimeout(() => startOverlay.classList.add('hidden'), 300);
+                    hiddenInput.focus();
+                }
+            }
+        });
+
+        // Click để bắt đầu
+        startOverlay.addEventListener('click', () => {
+            startOverlay.classList.add('opacity-0');
+            setTimeout(() => startOverlay.classList.add('hidden'), 300);
+            hiddenInput.focus();
+        });
+
+        function startTimer() {
+            isPlaying = true;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                
+                // Format thời gian MM:SS
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                timeDisplay.innerText = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                updateStats(); // Cập nhật WPM theo thời gian thực
+                
+                if (timeLeft <= 0) {
+                    endTest();
+                }
+            }, 1000);
+        }
+
+        function updateStats() {
+            const timeElapsed = timer - timeLeft; // Tính bằng giây
+            
+            if (timeElapsed > 0) {
+                // Tính WPM: (Tổng số ký tự đúng / 5) / (Thời gian đã trôi qua tính bằng phút)
+                // Tiêu chuẩn là 5 ký tự = 1 từ
+                const wpm = Math.round((correctCharsCount / 5) / (timeElapsed / 60));
+                wpmDisplay.innerText = wpm > 0 ? wpm : 0;
+            }
+
+            // Tính % chính xác
+            if (totalTypedChars > 0) {
+                const accuracy = Math.round((correctCharsCount / totalTypedChars) * 100);
+                accuracyDisplay.innerText = `${accuracy}%`;
+            }
+        }
+
+        function endTest() {
+            clearInterval(timerInterval);
+            isPlaying = false;
+            hiddenInput.blur();
+            
+            // Tính toán lần cuối
+            updateStats();
+            
+            // Hiển thị kết quả
+            document.getElementById('final-wpm').innerText = wpmDisplay.innerText;
+            document.getElementById('final-accuracy').innerText = accuracyDisplay.innerText;
+            
+            resultOverlay.classList.remove('hidden');
+        }
+
+        function resetStats() {
+            clearInterval(timerInterval);
+            isPlaying = false;
+            timeLeft = timer;
+            
+            currentWordIndex = 0;
+            currentCharIndex = 0;
+            correctCharsCount = 0;
+            totalTypedChars = 0;
+            
+            timeDisplay.innerText = "10:00";
+            wpmDisplay.innerText = "0";
+            accuracyDisplay.innerText = "100%";
+        }
+
+        function resetTest() {
+            startOverlay.classList.remove('hidden', 'opacity-0');
+            resultOverlay.classList.add('hidden');
+            textDisplay.parentElement.scrollTop = 0;
+            initTest();
+        }
+
+        // Khởi động khi tải trang
+        window.onload = initTest;
+
+    </script>
+</body>
+</html>
